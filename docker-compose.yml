@@ -1,0 +1,31 @@
+# Services de développement : PostgreSQL + Redis.
+# PostgreSQL est exposé sur 5434 pour ne pas entrer en conflit avec un Postgres local (5432) ni avec d'autres projets (5433).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ecole
+      POSTGRES_PASSWORD: ecole
+      POSTGRES_DB: ecole
+      TZ: Africa/Porto-Novo
+    ports:
+      - '5434:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ecole']
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - '6379:6379'
+    volumes:
+      - redisdata:/data
+
+volumes:
+  pgdata:
+  redisdata:

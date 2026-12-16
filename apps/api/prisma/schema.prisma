@@ -1,0 +1,720 @@
+// Modèle de données du MVP — gestion scolaire (Bénin).
+//
+// Conventions (CLAUDE.md §4) :
+// - id : UUID v7 généré côté client (pas de valeur par défaut côté base).
+// - Chaque table synchronisable porte createdAt, updatedAt, version, deletedAt.
+// - Suppression logique uniquement (deletedAt), jamais physique.
+// - Montants : Int en FCFA. Notes : Decimal(4,2).
+//
+// Prisma 7 : l'URL de connexion est dans prisma.config.ts ; le client utilise @prisma/adapter-pg.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Énumérations ─────────────────────────────
+
+/// Passage à l'année suivante quand l'année en cours est terminée.
+enum YearMode {
+  AUTO
+  MANUAL
+}
+
+enum PeriodType {
+  TRIMESTER
+  SEMESTER
+}
+
+enum Cycle {
+  MATERNELLE
+  PRIMAIRE
+  SECONDAIRE_1
+  SECONDAIRE_2
+}
+
+enum Sex {
+  M
+  F
+}
+
+enum GuardianRelationship {
+  FATHER
+  MOTHER
+  GUARDIAN
+  OTHER
+}
+
+enum EnrollmentType {
+  NEW
+  RETURNING
+}
+
+enum EnrollmentStatus {
+  ACTIVE
+  TRANSFERRED
+  WITHDRAWN
+}
+
+enum EvaluationType {
+  INTERROGATION
+  DEVOIR
+  COMPOSITION
+}
+
+enum FeeKind {
+  REGISTRATION
+  TUITION
+  APE
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  MTN_MOMO
+  MOOV_MONEY
+  CELTIIS_CASH
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  CANCELLED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+  LATE
+}
+
+enum SmsType {
+  ABSENCE
+  REPORT_CARD
+  PAYMENT_REMINDER
+  BULK
+  OTP
+}
+
+enum SmsStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  FAILED
+}
+
+// ───────────────────────────── Paramétrage ─────────────────────────────
+
+model School {
+  id                String    @id @db.Uuid
+  name              String
+  matriculePrefix   String    @unique // « CSB » → CSB-000123
+  matriculeCounter  Int       @default(0)
+  receiptCounter    Int       @default(0)
+  address           String?
+  phone             String?
+  email             String?
+  logoUrl           String?
+  logo              Bytes? // PNG ou JPEG réduit (≤ 150 Ko), servi par /api/school/logo
+  logoMime          String?
+  logoUpdatedAt     DateTime? @db.Timestamptz(3)
+  suspendedAt       DateTime? @db.Timestamptz(3) // école suspendue : plus aucun accès, données conservées
+  suspendedReason   String?
+  gradeFormula      String    @default("(I + 2 * D) / 3") // I, D, C = moyennes interrogations / devoirs / compositions ; provisoire
+  yearMode          YearMode  @default(AUTO)
+  yearOpenDay       String    @default("08-01") // mode AUTO : jour (MM-JJ) d'ouverture de l'année suivante
+  mentionThresholds Json // [{ min: 16, label: "Très bien" }, …]
+  createdAt         DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @db.Timestamptz(3)
+  version           Int       @default(1)
+  deletedAt         DateTime? @db.Timestamptz(3)
+
+  roles         SchoolRole[]
+  memberships   Membership[]
+  academicYears AcademicYear[]
+  levels        Level[]
+  series        Series[]
+  subjects      Subject[]
+  students      Student[]
+  guardians     Guardian[]
+  payments      Payment[]
+  smsMessages   SmsMessage[]
+  auditLogs     AuditLog[]
+  syncConflicts SyncConflict[]
+}
+
+model AcademicYear {
+  id         String     @id @db.Uuid
+  schoolId   String     @db.Uuid
+  label      String // « 2026-2027 »
+  startDate  DateTime?  @db.Date
+  endDate    DateTime?  @db.Date
+  periodType PeriodType
+  isCurrent  Boolean    @default(false)
+  createdAt  DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime   @updatedAt @db.Timestamptz(3)
+  version    Int        @default(1)
+  deletedAt  DateTime?  @db.Timestamptz(3)
+
+  school      School       @relation(fields: [schoolId], references: [id])
+  periods     Period[]
+  classrooms  Classroom[]
+  enrollments Enrollment[]
+  feeItems    FeeItem[]
+  payments    Payment[]
+
+  @@unique([schoolId, label])
+}
+
+model Period {
+  id             String    @id @db.Uuid
+  academicYearId String    @db.Uuid
+  index          Int // 1, 2, 3
+  label          String // « 1er trimestre »
+  startDate      DateTime? @db.Date
+  endDate        DateTime? @db.Date
+  lockedAt       DateTime? @db.Timestamptz(3) // période verrouillée : notes non modifiables
+  lockedById     String?   @db.Uuid
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  version        Int       @default(1)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  lockedBy     User?        @relation("PeriodLockedBy", fields: [lockedById], references: [id])
+  evaluations  Evaluation[]
+
+  @@unique([academicYearId, index])
+}
+
+model Level {
+  id           String    @id @db.Uuid
+  schoolId     String    @db.Uuid
+  name         String // CI, CP, …, CM2, 6e, …, Tle
+  cycle        Cycle
+  order        Int
+  gradeFormula String? // null = formule de l'établissement
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  version      Int       @default(1)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  school       School               @relation(fields: [schoolId], references: [id])
+  coefficients SubjectCoefficient[]
+  classrooms   Classroom[]
+  feeItems     FeeItem[]
+
+  @@unique([schoolId, name])
+}
+
+model Series {
+  id        String    @id @db.Uuid
+  schoolId  String    @db.Uuid
+  code      String // A1, A2, B, C, D, E, F, G1, G2, G3…
+  name      String?
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  school       School               @relation(fields: [schoolId], references: [id])
+  coefficients SubjectCoefficient[]
+  classrooms   Classroom[]
+
+  @@unique([schoolId, code])
+}
+
+model Subject {
+  id        String    @id @db.Uuid
+  schoolId  String    @db.Uuid
+  name      String // « Mathématiques »
+  shortName String // « Maths »
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  school        School               @relation(fields: [schoolId], references: [id])
+  coefficients  SubjectCoefficient[]
+  classSubjects ClassSubject[]
+  evaluations   Evaluation[]
+
+  @@unique([schoolId, name])
+}
+
+/// Coefficient par niveau + série (ex. toutes les Tle D : Maths coef 4).
+/// seriesId null = niveau sans série (primaire, 1er cycle).
+/// Attention : PostgreSQL considère deux NULL comme distincts dans un index unique ;
+/// l'unicité (levelId, NULL, subjectId) est donc garantie par l'API.
+model SubjectCoefficient {
+  id          String    @id @db.Uuid
+  levelId     String    @db.Uuid
+  seriesId    String?   @db.Uuid
+  subjectId   String    @db.Uuid
+  coefficient Int
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  version     Int       @default(1)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  level   Level   @relation(fields: [levelId], references: [id])
+  series  Series? @relation(fields: [seriesId], references: [id])
+  subject Subject @relation(fields: [subjectId], references: [id])
+
+  @@unique([levelId, seriesId, subjectId])
+}
+
+model Classroom {
+  id             String    @id @db.Uuid
+  academicYearId String    @db.Uuid
+  levelId        String    @db.Uuid
+  seriesId       String?   @db.Uuid
+  name           String // « Tle D1 »
+  capacity       Int?
+  mainTeacherId  String?   @db.Uuid // professeur principal
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  version        Int       @default(1)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  academicYear AcademicYear       @relation(fields: [academicYearId], references: [id])
+  level        Level              @relation(fields: [levelId], references: [id])
+  series       Series?            @relation(fields: [seriesId], references: [id])
+  mainTeacher  User?              @relation("MainTeacher", fields: [mainTeacherId], references: [id])
+  subjects     ClassSubject[]
+  enrollments  Enrollment[]
+  evaluations  Evaluation[]
+  attendance   AttendanceRecord[]
+
+  @@unique([academicYearId, name])
+}
+
+/// Matière enseignée dans une classe : enseignant, et exception de coefficient éventuelle.
+model ClassSubject {
+  id                  String    @id @db.Uuid
+  classroomId         String    @db.Uuid
+  subjectId           String    @db.Uuid
+  teacherId           String?   @db.Uuid
+  coefficientOverride Int?
+  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime  @updatedAt @db.Timestamptz(3)
+  version             Int       @default(1)
+  deletedAt           DateTime? @db.Timestamptz(3)
+
+  classroom Classroom @relation(fields: [classroomId], references: [id])
+  subject   Subject   @relation(fields: [subjectId], references: [id])
+  teacher   User?     @relation(fields: [teacherId], references: [id])
+
+  @@unique([classroomId, subjectId])
+}
+
+// ───────────────────────────── Utilisateurs ─────────────────────────────
+
+// ───────────────────────────── Comptes et rôles ─────────────────────────────
+//
+// Une personne = un compte (User), quel que soit le nombre d'écoles.
+// Son accès à une école passe par un rattachement (Membership) qui porte un rôle de cette école.
+// Les parents seront reliés à leurs enfants par Guardian.userId (module Communication).
+
+model User {
+  id                 String    @id @db.Uuid
+  fullName           String
+  email              String?   @unique
+  phone              String?   @unique // +229…
+  passwordHash       String?
+  mustChangePassword Boolean   @default(false) // mot de passe provisoire
+  isPlatformAdmin    Boolean   @default(false) // gestionnaire de la plateforme : crée les écoles
+  isActive           Boolean   @default(true)
+  lastLoginAt        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+  version            Int       @default(1)
+  deletedAt          DateTime? @db.Timestamptz(3)
+
+  memberships      Membership[]
+  classSubjects    ClassSubject[]
+  mainClassrooms   Classroom[]        @relation("MainTeacher")
+  guardianProfiles Guardian[]
+  lockedPeriods    Period[]           @relation("PeriodLockedBy")
+  paymentsReceived Payment[]
+  attendanceTaken  AttendanceRecord[]
+  gradesEntered    Grade[]
+  auditLogs        AuditLog[]
+}
+
+/**
+ * Rôle propre à une école : un intitulé et des permissions cochées.
+ */
+model SchoolRole {
+  id          String    @id @db.Uuid
+  schoolId    String    @db.Uuid
+  key         String? // rôle par défaut (FOUNDER, TEACHER…) ; null = créé par l'école
+  name        String
+  description String?
+  permissions String[]
+  locked      Boolean   @default(false) // Promoteur : ni modifiable ni supprimable
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+  version     Int       @default(1)
+  deletedAt   DateTime? @db.Timestamptz(3)
+
+  school      School       @relation(fields: [schoolId], references: [id])
+  memberships Membership[]
+
+  @@unique([schoolId, key])
+  @@index([schoolId])
+}
+
+/**
+ * Rattachement d'une personne à une école, avec son rôle.
+ */
+model Membership {
+  id        String    @id @db.Uuid
+  userId    String    @db.Uuid
+  schoolId  String    @db.Uuid
+  roleId    String    @db.Uuid
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  user   User       @relation(fields: [userId], references: [id])
+  school School     @relation(fields: [schoolId], references: [id])
+  role   SchoolRole @relation(fields: [roleId], references: [id])
+
+  @@unique([userId, schoolId])
+  @@index([schoolId])
+}
+
+model OtpCode {
+  id        String    @id @db.Uuid
+  phone     String
+  codeHash  String
+  expiresAt DateTime  @db.Timestamptz(3)
+  attempts  Int       @default(0)
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([phone, expiresAt])
+}
+
+// ───────────────────────────── Élèves ─────────────────────────────
+
+model Student {
+  id             String    @id @db.Uuid
+  schoolId       String    @db.Uuid
+  matricule      String? // attribué par le serveur à la synchronisation
+  lastName       String
+  firstNames     String
+  sex            Sex
+  birthDate      DateTime? @db.Date
+  birthPlace     String?
+  photoUrl       String?
+  nationality    String    @default("Béninoise")
+  npi            String? // Numéro Personnel d'Identification (10 chiffres)
+  previousSchool String? // école d'origine (nouvel élève)
+  medicalNotes   String? // allergies, maladie… : droit « contacts »
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  version        Int       @default(1)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  school      School             @relation(fields: [schoolId], references: [id])
+  guardians   StudentGuardian[]
+  enrollments Enrollment[]
+  grades      Grade[]
+  payments    Payment[]
+  attendance  AttendanceRecord[]
+  smsMessages SmsMessage[]
+
+  @@unique([schoolId, matricule])
+  @@unique([schoolId, npi])
+  @@index([schoolId, lastName])
+}
+
+model Guardian {
+  id           String               @id @db.Uuid
+  schoolId     String               @db.Uuid
+  fullName     String
+  phone        String // +22901XXXXXXXX ; un parent de plusieurs enfants = une seule fiche
+  relationship GuardianRelationship
+  userId       String?              @db.Uuid // compte parent, s'il existe
+  createdAt    DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime             @updatedAt @db.Timestamptz(3)
+  version      Int                  @default(1)
+  deletedAt    DateTime?            @db.Timestamptz(3)
+
+  school   School            @relation(fields: [schoolId], references: [id])
+  user     User?             @relation(fields: [userId], references: [id])
+  students StudentGuardian[]
+
+  @@index([schoolId, phone])
+}
+
+model StudentGuardian {
+  studentId    String               @db.Uuid
+  guardianId   String               @db.Uuid
+  isPrimary    Boolean              @default(false) // contact principal pour les SMS
+  relationship GuardianRelationship @default(OTHER) // lien avec CET enfant
+  deletedAt    DateTime?            @db.Timestamptz(3)
+
+  student  Student  @relation(fields: [studentId], references: [id])
+  guardian Guardian @relation(fields: [guardianId], references: [id])
+
+  @@id([studentId, guardianId])
+}
+
+model Enrollment {
+  id             String           @id @db.Uuid
+  studentId      String           @db.Uuid
+  academicYearId String           @db.Uuid
+  classroomId    String           @db.Uuid
+  type           EnrollmentType
+  status         EnrollmentStatus @default(ACTIVE)
+  enrolledOn     DateTime         @db.Date
+  repeating      Boolean          @default(false) // redouble la classe
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+  version        Int              @default(1)
+  deletedAt      DateTime?        @db.Timestamptz(3)
+
+  student      Student      @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+  classroom    Classroom    @relation(fields: [classroomId], references: [id])
+
+  @@unique([studentId, academicYearId]) // une seule classe par élève et par année
+  @@index([classroomId])
+}
+
+// ───────────────────────────── Notes ─────────────────────────────
+
+model Evaluation {
+  id          String         @id @db.Uuid
+  classroomId String         @db.Uuid
+  subjectId   String         @db.Uuid
+  periodId    String         @db.Uuid
+  type        EvaluationType
+  index       Int // n° → I1, D2…
+  date        DateTime?      @db.Date
+  createdAt   DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime       @updatedAt @db.Timestamptz(3)
+  version     Int            @default(1)
+  deletedAt   DateTime?      @db.Timestamptz(3)
+
+  classroom Classroom @relation(fields: [classroomId], references: [id])
+  subject   Subject   @relation(fields: [subjectId], references: [id])
+  period    Period    @relation(fields: [periodId], references: [id])
+  grades    Grade[]
+
+  @@unique([classroomId, subjectId, periodId, type, index])
+}
+
+model Grade {
+  id           String    @id @db.Uuid
+  evaluationId String    @db.Uuid
+  studentId    String    @db.Uuid
+  value        Decimal?  @db.Decimal(4, 2) // sur 20
+  absent       Boolean   @default(false)
+  enteredById  String    @db.Uuid
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+  version      Int       @default(1)
+  deletedAt    DateTime? @db.Timestamptz(3)
+
+  evaluation Evaluation @relation(fields: [evaluationId], references: [id])
+  student    Student    @relation(fields: [studentId], references: [id])
+  enteredBy  User       @relation(fields: [enteredById], references: [id])
+
+  @@unique([evaluationId, studentId])
+}
+
+// ───────────────────────────── Scolarité et paiements ─────────────────────────────
+
+model FeeItem {
+  id             String    @id @db.Uuid
+  academicYearId String    @db.Uuid
+  levelId        String    @db.Uuid
+  kind           FeeKind
+  label          String // « Scolarité », « APE »
+  createdAt      DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime  @updatedAt @db.Timestamptz(3)
+  version        Int       @default(1)
+  deletedAt      DateTime? @db.Timestamptz(3)
+
+  academicYear AcademicYear     @relation(fields: [academicYearId], references: [id])
+  level        Level            @relation(fields: [levelId], references: [id])
+  installments FeeInstallment[]
+}
+
+model FeeInstallment {
+  id        String    @id @db.Uuid
+  feeItemId String    @db.Uuid
+  index     Int
+  label     String // « 1re tranche »
+  amount    Int // FCFA
+  dueDate   DateTime  @db.Date
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  version   Int       @default(1)
+  deletedAt DateTime? @db.Timestamptz(3)
+
+  feeItem     FeeItem             @relation(fields: [feeItemId], references: [id])
+  allocations PaymentAllocation[]
+
+  @@unique([feeItemId, index])
+}
+
+model Payment {
+  id             String        @id @db.Uuid
+  schoolId       String        @db.Uuid
+  idempotencyKey String        @unique @db.Uuid // jamais enregistré deux fois
+  studentId      String        @db.Uuid
+  academicYearId String        @db.Uuid
+  amount         Int // FCFA
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  receiptNumber  Int? // numéro de reçu séquentiel, attribué par le serveur
+  providerRef    String? // référence FedaPay / KkiaPay
+  receivedById   String?       @db.Uuid
+  paidAt         DateTime      @db.Timestamptz(3)
+  note           String?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+  version        Int           @default(1)
+  deletedAt      DateTime?     @db.Timestamptz(3)
+
+  school       School              @relation(fields: [schoolId], references: [id])
+  student      Student             @relation(fields: [studentId], references: [id])
+  academicYear AcademicYear        @relation(fields: [academicYearId], references: [id])
+  receivedBy   User?               @relation(fields: [receivedById], references: [id])
+  allocations  PaymentAllocation[]
+
+  @@unique([schoolId, receiptNumber])
+  @@index([studentId, academicYearId])
+}
+
+model PaymentAllocation {
+  id            String @id @db.Uuid
+  paymentId     String @db.Uuid
+  installmentId String @db.Uuid
+  amount        Int // FCFA
+
+  payment     Payment        @relation(fields: [paymentId], references: [id])
+  installment FeeInstallment @relation(fields: [installmentId], references: [id])
+
+  @@unique([paymentId, installmentId])
+}
+
+// ───────────────────────────── Présences ─────────────────────────────
+
+model AttendanceRecord {
+  id           String           @id @db.Uuid
+  classroomId  String           @db.Uuid
+  studentId    String           @db.Uuid
+  date         DateTime         @db.Date
+  status       AttendanceStatus
+  note         String?
+  recordedById String           @db.Uuid
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  version      Int              @default(1)
+  deletedAt    DateTime?        @db.Timestamptz(3)
+
+  classroom  Classroom @relation(fields: [classroomId], references: [id])
+  student    Student   @relation(fields: [studentId], references: [id])
+  recordedBy User      @relation(fields: [recordedById], references: [id])
+
+  @@unique([studentId, date]) // un appel par jour (à confirmer : matin / après-midi ?)
+  @@index([classroomId, date])
+}
+
+// ───────────────────────────── Communication ─────────────────────────────
+
+model SmsMessage {
+  id          String    @id @db.Uuid
+  schoolId    String    @db.Uuid
+  studentId   String?   @db.Uuid
+  type        SmsType
+  to          String // +229…
+  body        String
+  status      SmsStatus @default(QUEUED)
+  providerRef String?
+  error       String?
+  sentAt      DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  school  School   @relation(fields: [schoolId], references: [id])
+  student Student? @relation(fields: [studentId], references: [id])
+
+  @@index([schoolId, createdAt])
+}
+
+// ───────────────────────────── Traçabilité et synchronisation ─────────────────────────────
+
+/// Journal d'audit : toute modification de notes ou de paiements.
+/**
+ * Journal d'audit : qui a fait quoi, quand, d'où, avant / après.
+ * Jamais modifié ni supprimé (un trigger PostgreSQL l'interdit).
+ */
+model AuditLog {
+  id          String   @id @db.Uuid
+  schoolId    String?  @db.Uuid // null : action hors école (connexion échouée…)
+  userId      String?  @db.Uuid // auteur ; null si inconnu (connexion échouée)
+  byPlatform  Boolean  @default(false) // action faite depuis la console plateforme
+  entity      String // « grade », « payment », « role », « school »…
+  entityId    String?  @db.Uuid
+  entityLabel String? // nom lisible au moment de l'action (« Caissier », « Lycée X »…)
+  action      String // « role.create », « user.reset_password »…
+  oldValue    Json?
+  newValue    Json?
+  ipAddress   String?
+  userAgent   String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  school School? @relation(fields: [schoolId], references: [id])
+  user   User?   @relation(fields: [userId], references: [id])
+
+  @@index([schoolId, entity, entityId])
+  @@index([schoolId, createdAt])
+  @@index([byPlatform, createdAt])
+  // Limitation des tentatives de connexion (échecs récents par identifiant / par IP)
+  @@index([action, entityLabel, createdAt])
+  @@index([action, ipAddress, createdAt])
+}
+
+/// Conflit de synchronisation : la version serveur est gardée, l'admin est informé.
+model SyncConflict {
+  id          String    @id @db.Uuid
+  schoolId    String    @db.Uuid
+  entity      String
+  entityId    String    @db.Uuid
+  clientValue Json
+  serverValue Json
+  userId      String?   @db.Uuid
+  resolvedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  school School @relation(fields: [schoolId], references: [id])
+
+  @@index([schoolId, resolvedAt])
+}
+
+/// Modifications reçues du téléphone : une modification renvoyée après une coupure n'est appliquée qu'une fois.
+model SyncReceipt {
+  id        String   @id @db.Uuid // identifiant de la modification (outbox du téléphone)
+  schoolId  String   @db.Uuid
+  entity    String
+  entityId  String   @db.Uuid
+  status    String // applied, conflict
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([schoolId, createdAt])
+}

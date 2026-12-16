@@ -1,0 +1,3 @@
+// Les composants s'importent par chemin : `@ecole/ui/components/button`, `@ecole/ui/lib/utils`…
+// (convention shadcn/ui en monorepo). Ce point d'entrée ne réexporte que l'utilitaire cn.
+export { cn } from './lib/utils';

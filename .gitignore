@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+dev-dist/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+playwright-report/
+test-results/
+apps/api/src/generated/
+
+# Playwright
+/e2e-results/
