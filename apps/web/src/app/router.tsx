@@ -22,6 +22,7 @@ const ProgramPage = lazy(() => import('@/pages/settings/program-page'));
 const StudentsPage = lazy(() => import('@/pages/students/students-page'));
 const StudentPage = lazy(() => import('@/pages/students/student-page'));
 const StudentFormPage = lazy(() => import('@/pages/students/student-form-page'));
+const ImportPage = lazy(() => import('@/pages/students/import-page'));
 const ReenrollmentPage = lazy(() => import('@/pages/students/reenrollment-page'));
 const RolesPage = lazy(() => import('@/pages/settings/roles-page'));
 const UsersPage = lazy(() => import('@/pages/settings/users-page'));
@@ -81,6 +82,14 @@ export const router = createBrowserRouter([
                 element: (
                   <RequireAuth permissions={['students.edit', 'students.contacts']}>
                     <StudentFormPage />
+                  </RequireAuth>
+                ),
+              },
+              {
+                path: 'import',
+                element: (
+                  <RequireAuth permissions={['students.import', 'students.contacts']}>
+                    <ImportPage />
                   </RequireAuth>
                 ),
               },

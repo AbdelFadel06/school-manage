@@ -1,0 +1,65 @@
+﻿Nom;Prénoms;Sexe;Date de naissance;Lieu de naissance;Classe;Nom du parent;Téléphone du parent;Lien;Nationalité;NPI;École d’origine;Redoublant
+AGOSSOU;Koffi Kodjo;M;01/01/2014;Cotonou;6e A;AGOSSOU Mathieu;90 10 20 00;Père;Béninoise;1000000000;EPP Zogbo;Oui
+HOUNSOU;Prudence Bénédicta;F;02/02/2014;Porto-Novo;6e B;HOUNSOU Rosine;01 91 11 21 01;Mère;Béninoise;;;Non
+DOSSOU;Mahougnon Ismaël;M;03/03/2013;Abomey-Calavi;5e A;DOSSOU Rosine;01 92 12 22 02;Mère;Béninoise;;;Non
+AHOUANSOU;Afi Awa;F;04/04/2014;Parakou;6e A;AHOUANSOU Mathieu;01 93 13 23 03;Père;Béninoise;;;Non
+KPADONOU;Gildas Sènan;M;05/05/2014;Bohicon;6e B;KPADONOU Rosine;01 94 14 24 04;Mère;Béninoise;1000031676;;Non
+ZINSOU;Fifamè Aïcha;F;06/06/2013;Ouidah;5e A;ZINSOU Rosine;95 15 25 05;Mère;Béninoise;;;Non
+TOGBE;Comlan Romaric;M;07/07/2014;Lokossa;6e A;TOGBE Mathieu;01 96 16 26 06;Père;Béninoise;;EPP Zogbo;Non
+ADJOVI;Nafissatou Sènami;F;08/08/2014;Natitingou;6e B;ADJOVI Rosine;01 97 17 27 07;Mère;Béninoise;;;Non
+GBAGUIDI;Rodrigue Fiacre;M;09/09/2013;Cotonou;5e A;GBAGUIDI Rosine;01 98 18 28 08;Mère;Béninoise;1000063352;;Non
+SOGLO;Grâce Edwige;F;10/10/2014;Porto-Novo;6e A;SOGLO Mathieu;01 99 19 29 09;Père;Béninoise;;;Oui
+ASSOGBA;Koffi Kodjo;M;11/11/2014;Abomey-Calavi;6e B;ASSOGBA Rosine;90 20 30 10;Mère;Béninoise;;;Non
+HOUNKPATIN;Prudence Bénédicta;F;12/12/2013;Parakou;5e A;HOUNKPATIN Rosine;01 91 21 31 11;Mère;Béninoise;;;Non
+BIO;Mahougnon Ismaël;M;13/01/2014;Bohicon;6e A;BIO Mathieu;01 92 22 32 12;Père;Béninoise;1000095028;EPP Zogbo;Non
+SANNI;Afi Awa;F;14/02/2014;Ouidah;6e B;SANNI Rosine;01 93 23 33 13;Mère;Béninoise;;;Non
+IDRISSOU;Gildas Sènan;M;15/03/2013;Lokossa;5e A;IDRISSOU Rosine;01 94 24 34 14;Mère;Béninoise;;;Non
+OROU;Fifamè Aïcha;F;16/04/2014;Natitingou;6e A;OROU Mathieu;95 25 35 15;Père;Béninoise;;;Non
+KOUTON;Comlan Romaric;M;17/05/2014;Cotonou;6e B;KOUTON Rosine;01 96 26 36 16;Mère;Béninoise;1000126704;;Non
+AKPLOGAN;Nafissatou Sènami;F;18/06/2013;Porto-Novo;5e A;AKPLOGAN Rosine;01 97 27 37 17;Mère;Béninoise;;;Non
+DEGBEY;Rodrigue Fiacre;M;19/07/2014;Abomey-Calavi;6e A;DEGBEY Mathieu;01 98 28 38 18;Père;Béninoise;;EPP Zogbo;Oui
+ALLADAYE;Grâce Edwige;F;20/08/2014;Parakou;6e B;ALLADAYE Rosine;01 99 29 39 19;Mère;Béninoise;;;Non
+AGOSSOU;Koffi Kodjo;M;21/09/2013;Bohicon;5e A;AGOSSOU Rosine;90 30 40 20;Mère;Béninoise;1000158380;;Non
+HOUNSOU;Prudence Bénédicta;F;22/10/2014;Ouidah;6e A;HOUNSOU Mathieu;01 91 31 41 21;Père;Béninoise;;;Non
+DOSSOU;Mahougnon Ismaël;M;23/11/2014;Lokossa;6e B;DOSSOU Rosine;01 92 32 42 22;Mère;Béninoise;;;Non
+AHOUANSOU;Afi Awa;F;24/12/2013;Natitingou;5e A;AHOUANSOU Rosine;01 93 33 43 23;Mère;Béninoise;;;Non
+KPADONOU;Gildas Sènan;M;25/01/2014;Cotonou;6e A;KPADONOU Mathieu;01 94 34 44 24;Père;Béninoise;1000190056;EPP Zogbo;Non
+ZINSOU;Fifamè Aïcha;F;26/02/2014;Porto-Novo;6e B;ZINSOU Rosine;95 35 45 25;Mère;Béninoise;;;Non
+TOGBE;Comlan Romaric;M;27/03/2013;Abomey-Calavi;5e A;TOGBE Rosine;01 96 36 46 26;Mère;Béninoise;;;Non
+ADJOVI;Nafissatou Sènami;F;28/04/2014;Parakou;6e A;ADJOVI Mathieu;01 97 37 47 27;Père;Béninoise;;;Oui
+GBAGUIDI;Rodrigue Fiacre;M;01/05/2014;Bohicon;6e B;GBAGUIDI Rosine;01 98 38 48 28;Mère;Béninoise;1000221732;;Non
+SOGLO;Grâce Edwige;F;02/06/2013;Ouidah;5e A;SOGLO Rosine;01 99 39 49 29;Mère;Béninoise;;;Non
+ASSOGBA;Koffi Kodjo;M;03/07/2014;Lokossa;6e A;ASSOGBA Mathieu;90 40 50 30;Père;Béninoise;;EPP Zogbo;Non
+HOUNKPATIN;Prudence Bénédicta;F;04/08/2014;Natitingou;6e B;HOUNKPATIN Rosine;01 91 41 51 31;Mère;Béninoise;;;Non
+BIO;Mahougnon Ismaël;M;05/09/2013;Cotonou;5e A;BIO Rosine;01 92 42 52 32;Mère;Béninoise;1000253408;;Non
+SANNI;Afi Awa;F;06/10/2014;Porto-Novo;6e A;SANNI Mathieu;01 93 43 53 33;Père;Béninoise;;;Non
+IDRISSOU;Gildas Sènan;M;07/11/2014;Abomey-Calavi;6e B;IDRISSOU Rosine;01 94 44 54 34;Mère;Béninoise;;;Non
+OROU;Fifamè Aïcha;F;08/12/2013;Parakou;5e A;OROU Rosine;95 45 55 35;Mère;Béninoise;;;Non
+KOUTON;Comlan Romaric;M;09/01/2014;Bohicon;6e A;KOUTON Mathieu;01 96 46 56 36;Père;Béninoise;1000285084;EPP Zogbo;Oui
+AKPLOGAN;Nafissatou Sènami;F;10/02/2014;Ouidah;6e B;AKPLOGAN Rosine;01 97 47 57 37;Mère;Béninoise;;;Non
+DEGBEY;Rodrigue Fiacre;M;11/03/2013;Lokossa;5e A;DEGBEY Rosine;01 98 48 58 38;Mère;Béninoise;;;Non
+ALLADAYE;Grâce Edwige;F;12/04/2014;Natitingou;6e A;ALLADAYE Mathieu;01 99 49 59 39;Père;Béninoise;;;Non
+AGOSSOU;Koffi Kodjo;M;13/05/2014;Cotonou;6e B;AGOSSOU Rosine;90 50 60 40;Mère;Béninoise;1000316760;;Non
+HOUNSOU;Prudence Bénédicta;F;14/06/2013;Porto-Novo;5e A;HOUNSOU Rosine;01 91 51 61 41;Mère;Béninoise;;;Non
+DOSSOU;Mahougnon Ismaël;M;15/07/2014;Abomey-Calavi;6e A;DOSSOU Mathieu;01 92 52 62 42;Père;Béninoise;;EPP Zogbo;Non
+AHOUANSOU;Afi Awa;F;16/08/2014;Parakou;6e B;AHOUANSOU Rosine;01 93 53 63 43;Mère;Béninoise;;;Non
+KPADONOU;Gildas Sènan;M;17/09/2013;Bohicon;5e A;KPADONOU Rosine;01 94 54 64 44;Mère;Béninoise;1000348436;;Non
+ZINSOU;Fifamè Aïcha;F;18/10/2014;Ouidah;6e A;ZINSOU Mathieu;95 55 65 45;Père;Béninoise;;;Oui
+TOGBE;Comlan Romaric;M;19/11/2014;Lokossa;6e B;TOGBE Rosine;01 96 56 66 46;Mère;Béninoise;;;Non
+ADJOVI;Nafissatou Sènami;F;20/12/2013;Natitingou;5e A;ADJOVI Rosine;01 97 57 67 47;Mère;Béninoise;;;Non
+GBAGUIDI;Rodrigue Fiacre;M;21/01/2014;Cotonou;6e A;GBAGUIDI Mathieu;01 98 58 68 48;Père;Béninoise;1000380112;EPP Zogbo;Non
+SOGLO;Grâce Edwige;F;22/02/2014;Porto-Novo;6e B;SOGLO Rosine;01 99 59 69 49;Mère;Béninoise;;;Non
+ASSOGBA;Koffi Kodjo;M;23/03/2013;Abomey-Calavi;5e A;ASSOGBA Rosine;90 60 70 50;Mère;Béninoise;;;Non
+HOUNKPATIN;Prudence Bénédicta;F;24/04/2014;Parakou;6e A;HOUNKPATIN Mathieu;01 91 61 71 51;Père;Béninoise;;;Non
+BIO;Mahougnon Ismaël;M;25/05/2014;Bohicon;6e B;BIO Rosine;01 92 62 72 52;Mère;Béninoise;1000411788;;Non
+SANNI;Afi Awa;F;26/06/2013;Ouidah;5e A;SANNI Rosine;01 93 63 73 53;Mère;Béninoise;;;Non
+IDRISSOU;Gildas Sènan;M;27/07/2014;Lokossa;6e A;IDRISSOU Mathieu;01 94 64 74 54;Père;Béninoise;;EPP Zogbo;Oui
+OROU;Fifamè Aïcha;F;28/08/2014;Natitingou;6e B;OROU Rosine;95 65 75 55;Mère;Béninoise;;;Non
+KOUTON;Comlan Romaric;M;01/09/2013;Cotonou;5e A;KOUTON Rosine;01 96 66 76 56;Mère;Béninoise;1000443464;;Non
+AKPLOGAN;Nafissatou Sènami;F;02/10/2014;Porto-Novo;6e A;AKPLOGAN Mathieu;01 97 67 77 57;Père;Béninoise;;;Non
+DEGBEY;Rodrigue Fiacre;M;03/11/2014;Abomey-Calavi;6e B;DEGBEY Rosine;01 98 68 78 58;Mère;Béninoise;;;Non
+ALLADAYE;Grâce Edwige;F;04/12/2013;Parakou;5e A;ALLADAYE Rosine;01 99 69 79 59;Mère;Béninoise;;;Non
+TCHIBOZO;Marius;X;12/05/2014;Cotonou;6e A;TCHIBOZO Paul;01 97 11 22 33;Père;;;;
+HOUNGBEDJI;Inès;F;31/02/2014;Ouidah;6e A;HOUNGBEDJI Ange;01 96 11 22 33;Mère;;;;
+AFFO;Yacoubou;M;03/04/2013;Djougou;CM2 Z;AFFO Bello;01 95 11 22 33;Père;;;;
+KIKI;Chantal;F;09/09/2014;Allada;6e B;KIKI Marc;123;Père;;;;

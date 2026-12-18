@@ -30,6 +30,7 @@ export * from './classes/class-name';
 export * from './students/matricule';
 export * from './students/search';
 export * from './students/next-class';
+export * from './students/import';
 
 // Schémas Zod partagés front / API
 export * from './schemas';

@@ -40,6 +40,27 @@ export async function saveStudentLocally(
   void flushOutbox();
 }
 
+/** Import d'un fichier : une inscription par élève, dans l'ordre du fichier (matricules suivis). */
+export async function saveImportedStudentsLocally(forms: StudentFormInput[]): Promise<void> {
+  const schoolId = activeSchoolId();
+  if (!schoolId) throw new Error('Aucune école active');
+  const start = Date.now();
+  await db.outbox.bulkAdd(
+    forms.map((form, i) => ({
+      id: uuidv7(),
+      schoolId,
+      entity: 'student' as const,
+      entityId: form.id,
+      operation: 'create' as const,
+      baseVersion: 0,
+      payload: form,
+      createdAt: new Date(start + i).toISOString(),
+      attempts: 0,
+    })),
+  );
+  void flushOutbox();
+}
+
 /**
  * Réinscriptions (une ou toute une classe) : gardées sur le téléphone puis envoyées.
  * Une réinscription pas encore envoyée du même élève est remplacée.

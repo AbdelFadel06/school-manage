@@ -1,7 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, GraduationCap, Printer, RotateCcw, Search, UserPlus } from 'lucide-react';
+import {
+  ArrowRight,
+  FileUp,
+  GraduationCap,
+  Printer,
+  RotateCcw,
+  Search,
+  UserPlus,
+} from 'lucide-react';
 import { compareStudents, formatDate, matchesStudent } from '@ecole/shared';
 import { Alert, AlertDescription } from '@ecole/ui/components/alert';
 import { Button } from '@ecole/ui/components/button';
@@ -72,13 +80,28 @@ export default function StudentsPage() {
     ...c,
     count: all.filter((s) => s.classroomId === c.id).length,
   }));
-  const newButton = canEdit && data?.yearLabel && classrooms.length > 0 && (
-    <Button asChild className="hidden lg:inline-flex">
-      <Link to="/eleves/nouveau">
-        <UserPlus aria-hidden="true" />
-        {t('student.enroll')}
+  const canImport = can('students.import', 'students.contacts');
+  const ready = Boolean(data?.yearLabel) && classrooms.length > 0;
+  const importButton = canImport && ready && (
+    <Button asChild variant="outline">
+      <Link to="/eleves/import">
+        <FileUp aria-hidden="true" />
+        {t('import.short')}
       </Link>
     </Button>
+  );
+  const newButton = (importButton || (canEdit && ready)) && (
+    <>
+      {importButton}
+      {canEdit && ready && (
+        <Button asChild className="hidden lg:inline-flex">
+          <Link to="/eleves/nouveau">
+            <UserPlus aria-hidden="true" />
+            {t('student.enroll')}
+          </Link>
+        </Button>
+      )}
+    </>
   );
 
   return (
@@ -128,9 +151,19 @@ export default function StudentsPage() {
           text={t('student.emptyText')}
           action={
             canEdit && (
-              <Button asChild>
-                <Link to="/eleves/nouveau">{t('student.enroll')}</Link>
-              </Button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <Button asChild>
+                  <Link to="/eleves/nouveau">{t('student.enroll')}</Link>
+                </Button>
+                {canImport && (
+                  <Button asChild variant="outline">
+                    <Link to="/eleves/import">
+                      <FileUp aria-hidden="true" />
+                      {t('import.fromFile')}
+                    </Link>
+                  </Button>
+                )}
+              </div>
             )
           }
         />
