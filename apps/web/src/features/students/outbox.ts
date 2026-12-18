@@ -61,6 +61,30 @@ export async function saveImportedStudentsLocally(forms: StudentFormInput[]): Pr
   void flushOutbox();
 }
 
+/** Photo d'un élève (data URL JPEG) ou null pour la retirer ; remplace celle pas encore envoyée. */
+export async function savePhotoLocally(studentId: string, dataUrl: string | null): Promise<void> {
+  const schoolId = activeSchoolId();
+  if (!schoolId) throw new Error('Aucune école active');
+  await db.transaction('rw', db.outbox, async () => {
+    const previous = (await db.outbox.where('entity').equals('studentPhoto').toArray()).find(
+      (e) => e.entityId === studentId,
+    );
+    if (previous) await db.outbox.delete(previous.id);
+    await db.outbox.add({
+      id: uuidv7(),
+      schoolId,
+      entity: 'studentPhoto',
+      entityId: studentId,
+      operation: 'update',
+      baseVersion: 0,
+      payload: { dataUrl },
+      createdAt: new Date().toISOString(),
+      attempts: 0,
+    });
+  });
+  void flushOutbox();
+}
+
 /**
  * Réinscriptions (une ou toute une classe) : gardées sur le téléphone puis envoyées.
  * Une réinscription pas encore envoyée du même élève est remplacée.
@@ -124,13 +148,31 @@ export function flushOutbox(): Promise<FlushReport> {
 async function send(): Promise<FlushReport> {
   const report: FlushReport = { conflicts: [] };
   const schoolId = activeSchoolId();
-  const entries = (await db.outbox.orderBy('createdAt').toArray()).filter(
-    (e) => !e.error && e.schoolId === schoolId,
+  const all = (await db.outbox.orderBy('createdAt').toArray()).filter(
+    (e) => e.schoolId === schoolId,
+  );
+  // Une fiche à corriger retient ce qui la suit (photo d'un élève pas encore créé…).
+  const blocked = new Set(all.filter((e) => e.error).map((e) => e.entityId));
+  const entries = all.filter(
+    (e) => !e.error && !(e.entity !== 'student' && blocked.has(e.entityId)),
   );
   if (entries.length === 0 || !navigator.onLine) return report;
   let changed = false;
-  for (let i = 0; i < entries.length; i += 50) {
-    const batch = entries.slice(i, i + 50);
+  // Envois de 50 modifications et d'environ 1 Mo au plus (photos).
+  const batches: OutboxEntry[][] = [];
+  let size = 0;
+  for (const entry of entries) {
+    const bytes = JSON.stringify(entry.payload).length;
+    const last = batches.at(-1);
+    if (!last || last.length >= 50 || size + bytes > 1_000_000) {
+      batches.push([entry]);
+      size = bytes;
+    } else {
+      last.push(entry);
+      size += bytes;
+    }
+  }
+  for (const batch of batches) {
     let results;
     try {
       ({ results } = await api('/sync/push', {

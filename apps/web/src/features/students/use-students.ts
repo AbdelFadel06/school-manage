@@ -94,6 +94,16 @@ export function usePendingReenrollments(): PendingReenrollment[] {
   );
 }
 
+/** Photo pas encore envoyée : data URL, null si retirée, undefined s'il n'y en a pas. */
+export function usePendingPhoto(studentId: string): string | null | undefined {
+  return useLiveQuery(async () => {
+    const entry = (await db.outbox.where('entity').equals('studentPhoto').toArray()).find(
+      (e) => e.entityId === studentId && e.schoolId === activeSchoolId(),
+    );
+    return entry ? ((entry.payload as { dataUrl: string | null }).dataUrl ?? null) : undefined;
+  }, [studentId]);
+}
+
 /** Liste du serveur complétée par les fiches saisies sur ce téléphone. */
 export function mergePending(
   list: StudentList,
@@ -110,6 +120,7 @@ export function mergePending(
       classroomId: payload.classroomId,
       type: 'RETURNING',
       repeating: payload.repeating,
+      photoUrl: null,
       pending: entry,
     });
   }
@@ -125,6 +136,7 @@ export function mergePending(
       classroomId: form.classroomId,
       type: known?.type ?? 'NEW',
       repeating: form.repeating,
+      photoUrl: known?.photoUrl ?? null,
       pending: entry,
     });
   }
@@ -150,6 +162,7 @@ export function detailFromForm(
     npi: form.npi || null,
     previousSchool: form.previousSchool || null,
     medicalNotes: form.medicalNotes || null,
+    photoUrl: known?.photoUrl ?? null,
     enrollment: {
       classroomId: form.classroomId,
       classroomName,

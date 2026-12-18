@@ -1,4 +1,14 @@
-import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  StreamableFile,
+} from '@nestjs/common';
 import {
   pushRequestSchema,
   type PushRequest,
@@ -37,6 +47,18 @@ export class StudentsController {
     @Param('id', new ParseUUIDPipe()) id: string,
   ): Promise<StudentDetail> {
     return this.students.detail(user, id);
+  }
+
+  /** Photo d'un élève (session obligatoire, jamais publique). Adresse versionnée → cache long. */
+  @RequirePermissions('students.view')
+  @Get('students/:id/photo')
+  @Header('Cache-Control', 'private, max-age=31536000, immutable')
+  async photo(
+    @CurrentUser() user: SessionUser,
+    @Param('id', new ParseUUIDPipe()) id: string,
+  ): Promise<StreamableFile> {
+    const { bytes, mime } = await this.students.photo(schoolOf(user), id);
+    return new StreamableFile(bytes, { type: mime });
   }
 
   /** File des modifications faites sur le téléphone (hors ligne ou non). Droits vérifiés par modification. */

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { idSchema, isoDateTimeSchema } from './common';
 
 /** Entités synchronisables entre le téléphone et le serveur. */
-export const SYNC_ENTITIES = ['student', 'enrollment'] as const;
+export const SYNC_ENTITIES = ['student', 'enrollment', 'studentPhoto'] as const;
 export const syncEntitySchema = z.enum(SYNC_ENTITIES);
 export type SyncEntity = z.infer<typeof syncEntitySchema>;
 

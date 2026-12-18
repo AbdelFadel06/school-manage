@@ -12,8 +12,8 @@ async function bootstrap(): Promise<void> {
   app.set('trust proxy', process.env.TRUST_PROXY ?? 'loopback');
   app.setGlobalPrefix('api');
   // Pas de CORS : la PWA appelle l'API sur la même origine (/api), ce qui permet le cookie SameSite=Strict.
-  // Logo envoyé en base64 (≤ 150 Ko d'image) : un peu plus que la limite par défaut de 100 Ko.
-  app.useBodyParser('json', { limit: '256kb' });
+  // Logo et photos envoyés en base64 (file de synchronisation : plusieurs photos par envoi).
+  app.useBodyParser('json', { limit: '2mb' });
   app.use(cookieParser());
   app.use(requestContextMiddleware); // IP et appareil pour le journal d'audit
   app.enableShutdownHooks();

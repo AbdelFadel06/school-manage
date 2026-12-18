@@ -394,7 +394,9 @@
       "student": {
         "create": "{{actor}} a inscrit {{label}}",
         "update": "{{actor}} a modifié la fiche de {{label}}",
-        "reenroll": "{{actor}} a réinscrit {{label}}"
+        "reenroll": "{{actor}} a réinscrit {{label}}",
+        "photo": "{{actor}} a changé la photo de {{label}}",
+        "photo_delete": "{{actor}} a retiré la photo de {{label}}"
       },
       "sync": {
         "conflict": "Modification de {{actor}} non appliquée (fiche changée entre-temps) : {{label}}"
@@ -812,5 +814,15 @@
     "saved_other": "{{count}} élèves importés",
     "savedOffline_one": "{{count}} élève gardé sur le téléphone, envoi au retour du réseau",
     "savedOffline_other": "{{count}} élèves gardés sur le téléphone, envoi au retour du réseau"
+  },
+  "photo": {
+    "add": "Ajouter une photo",
+    "change": "Changer la photo",
+    "remove": "Retirer la photo",
+    "removeTitle": "Retirer la photo ?",
+    "removeText": "La photo de {{name}} sera retirée de sa fiche.",
+    "saved": "Photo enregistrée",
+    "savedOffline": "Photo gardée sur le téléphone, envoi au retour du réseau",
+    "unreadable": "Image illisible : choisissez une autre photo"
   }
 }

@@ -417,7 +417,8 @@ model Student {
   sex            Sex
   birthDate      DateTime? @db.Date
   birthPlace     String?
-  photoUrl       String?
+  photo          Bytes? // JPEG carré réduit (≤ 60 Ko), servi par /api/students/:id/photo
+  photoUpdatedAt DateTime? @db.Timestamptz(3)
   nationality    String    @default("Béninoise")
   npi            String? // Numéro Personnel d'Identification (10 chiffres)
   previousSchool String? // école d'origine (nouvel élève)

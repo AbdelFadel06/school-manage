@@ -100,6 +100,7 @@ export const studentRowSchema = z.object({
   classroomId: idSchema,
   type: z.enum(ENROLLMENT_TYPES),
   repeating: z.boolean(),
+  photoUrl: z.string().nullable(),
 });
 export type StudentRow = z.infer<typeof studentRowSchema>;
 
@@ -128,6 +129,8 @@ export const studentDetailSchema = z.object({
   previousSchool: z.string().nullable(),
   /** null aussi sans le droit « contacts ». */
   medicalNotes: z.string().nullable(),
+  /** Adresse versionnée de la photo (cache), ou null. */
+  photoUrl: z.string().nullable(),
   enrollment: z
     .object({
       classroomId: idSchema,
@@ -199,3 +202,19 @@ export const reenrollmentDataSchema = z.object({
   sources: z.array(classRefSchema.extend({ students: z.array(previousStudentSchema) })),
 });
 export type ReenrollmentData = z.infer<typeof reenrollmentDataSchema>;
+
+// ───────────── Photo ─────────────
+
+/** Photo d'identité : carrée, JPEG (imprimable sur les bulletins PDF), réduite sur le téléphone. */
+export const PHOTO_SIDE = 320;
+export const PHOTO_MAX_BYTES = 60 * 1024;
+
+/** Nouvelle photo (data URL JPEG) ou null pour la retirer. */
+export const studentPhotoSchema = z.object({
+  dataUrl: z
+    .string()
+    .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/, 'Photo JPEG attendue')
+    .max(Math.ceil((PHOTO_MAX_BYTES * 4) / 3) + 40, 'Photo trop lourde (60 Ko maximum)')
+    .nullable(),
+});
+export type StudentPhoto = z.infer<typeof studentPhotoSchema>;

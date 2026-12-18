@@ -2,8 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import {
   formatMatricule,
   hasPermission,
+  PHOTO_MAX_BYTES,
   pushRequestSchema,
   reenrollFormSchema,
+  studentPhotoSchema,
   studentFormSchema,
   todayIsoDate,
   uuidv7,
@@ -12,6 +14,7 @@ import {
   type PushResult,
   type ReenrollForm,
   type ReenrollmentData,
+  type StudentPhoto,
   type StudentDetail,
   type StudentForm,
   type StudentList,
@@ -19,6 +22,7 @@ import {
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { audit } from '../audit/audit.js';
+import { detectImage } from '../common/image.js';
 import type { Tx } from '../access/accounts.js';
 import type { SessionUser } from '../auth/auth.types.js';
 import { schoolOf } from '../access/roles.service.js';
@@ -26,6 +30,11 @@ import { AcademicYearService } from '../school/academic-year.service.js';
 
 const alive = { deletedAt: null } as const;
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
+/** Les octets de la photo ne sont lus que par sa propre adresse. */
+const noPhoto = { photo: true } as const;
+/** Adresse versionnée : le navigateur garde la photo en cache tant qu'elle ne change pas. */
+const photoUrl = (s: { id: string; photoUpdatedAt: Date | null }) =>
+  s.photoUpdatedAt ? `/api/students/${s.id}/photo?v=${s.photoUpdatedAt.getTime()}` : null;
 
 /** Refus d'une modification : message général et, si possible, le champ concerné. */
 class Rejected extends Error {
@@ -58,7 +67,7 @@ export class StudentsService {
       }),
       this.prisma.enrollment.findMany({
         where: { academicYearId: yearId, status: 'ACTIVE', ...alive, student: alive },
-        include: { student: true },
+        include: { student: { omit: noPhoto } },
       }),
       this.countToReenroll(schoolId, yearId),
     ]);
@@ -76,6 +85,7 @@ export class StudentsService {
         classroomId: e.classroomId,
         type: e.type,
         repeating: e.repeating,
+        photoUrl: photoUrl(s),
       })),
     };
   }
@@ -85,6 +95,7 @@ export class StudentsService {
     const contacts = hasPermission(user.permissions, 'students.contacts');
     const s = await this.prisma.student.findFirst({
       where: { id, schoolId, ...alive },
+      omit: noPhoto,
       include: {
         enrollments: {
           where: { ...alive, academicYear: { isCurrent: true } },
@@ -119,6 +130,7 @@ export class StudentsService {
       npi: s.npi,
       previousSchool: s.previousSchool,
       medicalNotes: contacts ? s.medicalNotes : null,
+      photoUrl: photoUrl(s),
       enrollment: e
         ? {
             classroomId: e.classroomId,
@@ -141,6 +153,16 @@ export class StudentsService {
         : [],
       canSeeContacts: contacts,
     };
+  }
+
+  /** Photo d'un élève de l'école active. */
+  async photo(schoolId: string, id: string): Promise<{ bytes: Uint8Array; mime: string }> {
+    const s = await this.prisma.student.findFirst({
+      where: { id, schoolId, ...alive },
+      select: { photo: true },
+    });
+    if (!s?.photo) throw new NotFoundException({ message: 'Aucune photo' });
+    return { bytes: s.photo, mime: detectImage(Buffer.from(s.photo)) ?? 'image/jpeg' };
   }
 
   // ───────────── Réinscription ─────────────
@@ -192,7 +214,7 @@ export class StudentsService {
       }),
       this.prisma.enrollment.findMany({
         where: this.notReenrolled(previous.id, yearId),
-        include: { student: true },
+        include: { student: { omit: noPhoto } },
         orderBy: [{ student: { lastName: 'asc' } }, { student: { firstNames: 'asc' } }],
       }),
     ]);
@@ -250,9 +272,14 @@ export class StudentsService {
       change.entity === 'student' ? ['students.edit', 'students.contacts'] : ['students.edit'];
     if (!needed.every((p) => user.permissions.includes(p)))
       return result('rejected', { message: 'Vous n’avez pas le droit d’inscrire des élèves' });
-    const schema = change.entity === 'student' ? studentFormSchema : reenrollFormSchema;
+    const schema =
+      change.entity === 'student'
+        ? studentFormSchema
+        : change.entity === 'enrollment'
+          ? reenrollFormSchema
+          : studentPhotoSchema;
     const parsed = schema.safeParse(change.payload);
-    const id = parsed.success && ('studentId' in parsed.data ? change.entityId : parsed.data.id);
+    const id = parsed.success && ('id' in parsed.data ? parsed.data.id : change.entityId);
     if (!parsed.success || id !== change.entityId) {
       const errors: Record<string, string> = {};
       for (const issue of parsed.error?.issues ?? [])
@@ -269,11 +296,13 @@ export class StudentsService {
             return result('duplicate');
           const actor = { schoolId, userId: user.id };
           const status =
-            'studentId' in data
-              ? await this.reenroll(tx, actor, change.entityId, data)
-              : change.operation === 'create'
-                ? await this.create(tx, actor, data)
-                : await this.update(tx, actor, data, change.baseVersion);
+            'dataUrl' in data
+              ? await this.setPhoto(tx, actor, change.entityId, data)
+              : 'studentId' in data
+                ? await this.reenroll(tx, actor, change.entityId, data)
+                : change.operation === 'create'
+                  ? await this.create(tx, actor, data)
+                  : await this.update(tx, actor, data, change.baseVersion);
           await tx.syncReceipt.create({
             data: {
               id: change.id,
@@ -350,6 +379,7 @@ export class StudentsService {
   ): Promise<'applied' | 'conflict'> {
     const before = await tx.student.findFirst({
       where: { id: form.id, schoolId: actor.schoolId, ...alive },
+      omit: noPhoto,
     });
     if (!before) throw new Rejected('Élève introuvable');
     if (before.version !== baseVersion) {
@@ -431,6 +461,38 @@ export class StudentsService {
       entityLabel: `${form.lastName} ${form.firstNames} (${before.matricule ?? '—'})`,
       oldValue: view(before, iso(before.birthDate), enrollment.classroom.name),
       newValue: view(form, form.birthDate, classroomName),
+    });
+    return 'applied';
+  }
+
+  /** Photo remplacée ou retirée. Ne change pas la version de la fiche (pas de faux conflit). */
+  private async setPhoto(
+    tx: Tx,
+    actor: { schoolId: string; userId: string },
+    studentId: string,
+    { dataUrl }: StudentPhoto,
+  ): Promise<'applied'> {
+    const student = await tx.student.findFirst({
+      where: { id: studentId, schoolId: actor.schoolId, ...alive },
+      select: { lastName: true, firstNames: true, matricule: true },
+    });
+    if (!student) throw new Rejected('Élève introuvable');
+    let photo: Buffer | null = null;
+    if (dataUrl) {
+      photo = Buffer.from(dataUrl.slice(dataUrl.indexOf(',') + 1), 'base64');
+      if (detectImage(photo) !== 'image/jpeg') throw new Rejected('Photo JPEG attendue');
+      if (photo.length > PHOTO_MAX_BYTES) throw new Rejected('Photo trop lourde (60 Ko maximum)');
+    }
+    await tx.student.update({
+      where: { id: studentId },
+      data: { photo: photo && new Uint8Array(photo), photoUpdatedAt: photo ? new Date() : null },
+    });
+    await audit(tx, {
+      ...actor,
+      action: photo ? 'student.photo' : 'student.photo_delete',
+      entity: 'student',
+      entityId: studentId,
+      entityLabel: `${student.lastName} ${student.firstNames} (${student.matricule ?? '—'})`,
     });
     return 'applied';
   }

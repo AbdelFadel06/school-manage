@@ -10,6 +10,7 @@ import { useCan } from '@/auth/use-auth';
 import { ListError, ListSkeleton } from '@/components/list-states';
 import { PageHeader } from '@/components/page-header';
 import { StudentBadges } from '@/features/students/student-badges';
+import { StudentPhoto } from '@/features/students/student-photo';
 import {
   detailFromForm,
   usePendingReenrollments,
@@ -71,6 +72,15 @@ export default function StudentPage() {
           )
         }
       />
+      <div className="mb-4">
+        <StudentPhoto
+          studentId={s.id}
+          photoUrl={s.photoUrl}
+          lastName={s.lastName}
+          firstNames={s.firstNames}
+          canEdit={can('students.edit')}
+        />
+      </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Badge variant="outline" className="tabular-nums">
           {s.matricule ?? t('student.matriculeLater')}
