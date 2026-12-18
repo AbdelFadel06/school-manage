@@ -24,6 +24,7 @@ const StudentPage = lazy(() => import('@/pages/students/student-page'));
 const StudentFormPage = lazy(() => import('@/pages/students/student-form-page'));
 const ImportPage = lazy(() => import('@/pages/students/import-page'));
 const GradesPage = lazy(() => import('@/pages/grades/grades-page'));
+const ProgressPage = lazy(() => import('@/pages/grades/progress-page'));
 const GradeSheetPage = lazy(() => import('@/pages/grades/grade-sheet-page'));
 const ReenrollmentPage = lazy(() => import('@/pages/students/reenrollment-page'));
 const RolesPage = lazy(() => import('@/pages/settings/roles-page'));
@@ -123,6 +124,7 @@ export const router = createBrowserRouter([
             ),
             children: [
               { index: true, element: <GradesPage /> },
+              { path: 'suivi', element: <ProgressPage /> },
               { path: ':classeId/:matiereId', element: <GradeSheetPage /> },
             ],
           },

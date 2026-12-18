@@ -1,7 +1,12 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   DEFAULT_GRADE_FORMULA,
+  defaultPeriodId,
   evaluationFormSchema,
+  parseFormula,
+  sheetProgress,
+  type FormulaNode,
+  type GradeProgress,
   gradeFormSchema,
   hasPermission,
   uuidv7,
@@ -171,6 +176,110 @@ export class GradesService {
           version: g.version,
         })),
       ),
+    };
+  }
+
+  /**
+   * Matières incomplètes d'une période : toute l'école avec le droit de voir toutes les notes,
+   * sinon les matières de l'enseignant et toutes celles de sa classe s'il en est professeur principal.
+   */
+  async progress(user: SessionUser, periodId?: string): Promise<GradeProgress> {
+    const schoolId = schoolOf(user);
+    const yearId = await this.years.currentId(schoolId);
+    const scope = hasPermission(user.permissions, 'grades.view.all') ? 'ALL' : 'MINE';
+    const empty: GradeProgress = { period: null, periods: [], scope, rows: [] };
+    if (!yearId) return empty;
+    const year = await this.prisma.academicYear.findUniqueOrThrow({
+      where: { id: yearId },
+      include: { periods: { where: alive, orderBy: { index: 'asc' } }, school: true },
+    });
+    const periods = year.periods.map((p) => ({
+      id: p.id,
+      label: p.label,
+      startDate: iso(p.startDate),
+      locked: p.lockedAt !== null,
+    }));
+    const period =
+      periods.find((p) => p.id === periodId) ??
+      periods.find((p) => p.id === defaultPeriodId(periods));
+    const shown = periods.map(({ id, label, locked }) => ({ id, label, locked }));
+    if (!period) return { ...empty, periods: shown };
+
+    const classrooms = await this.prisma.classroom.findMany({
+      where: { academicYearId: yearId, ...alive },
+      include: {
+        level: true,
+        subjects: { where: alive, include: { teacher: { select: { fullName: true } } } },
+        enrollments: {
+          where: { status: 'ACTIVE', ...alive, student: alive },
+          select: { studentId: true },
+        },
+        evaluations: {
+          where: { periodId: period.id, ...alive },
+          select: { id: true, subjectId: true, type: true, grades: { where: alive } },
+        },
+      },
+      orderBy: [{ level: { order: 'asc' } }, { name: 'asc' }],
+    });
+    const programs = await this.prisma.subjectCoefficient.findMany({
+      where: { ...alive, level: { schoolId, ...alive } },
+      include: { subject: true },
+      orderBy: [{ coefficient: 'desc' }, { subject: { name: 'asc' } }],
+    });
+    const formulas = new Map<string, FormulaNode | null>();
+    const formulaOf = (source: string) => {
+      if (!formulas.has(source))
+        try {
+          formulas.set(source, parseFormula(source));
+        } catch {
+          formulas.set(source, null);
+        }
+      return formulas.get(source)!;
+    };
+
+    const rows: GradeProgress['rows'] = [];
+    for (const c of classrooms) {
+      const principal = c.mainTeacherId === user.id;
+      const formula = formulaOf(
+        c.level.gradeFormula ?? year.school.gradeFormula ?? DEFAULT_GRADE_FORMULA,
+      );
+      const studentIds = c.enrollments.map((e) => e.studentId);
+      for (const p of programs) {
+        if (p.levelId !== c.levelId || p.seriesId !== c.seriesId || p.subject.deletedAt) continue;
+        const assigned = c.subjects.find((a) => a.subjectId === p.subjectId);
+        const mine = assigned?.teacherId === user.id;
+        if (scope === 'MINE' && !mine && !principal) continue;
+        const evaluations = c.evaluations.filter((e) => e.subjectId === p.subjectId);
+        const result = sheetProgress({
+          studentIds,
+          evaluations,
+          grades: evaluations.flatMap((e) =>
+            e.grades.map((g) => ({
+              evaluationId: e.id,
+              studentId: g.studentId,
+              value: g.value === null ? null : Number(g.value),
+              absent: g.absent,
+            })),
+          ),
+          formula,
+        });
+        rows.push({
+          classroomId: c.id,
+          classroomName: c.name,
+          subjectId: p.subjectId,
+          subjectName: p.subject.name,
+          teacherName: assigned?.teacher?.fullName ?? null,
+          mine: access(user, assigned?.teacherId ?? null).edit,
+          students: studentIds.length,
+          ...result,
+        });
+      }
+    }
+    return {
+      period: { id: period.id, label: period.label, locked: period.locked },
+      periods: shown,
+      scope,
+      rows,
     };
   }
 

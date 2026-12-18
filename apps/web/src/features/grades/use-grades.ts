@@ -4,6 +4,7 @@ import {
   evaluationFormSchema,
   gradeFormSchema,
   gradeOptionsSchema,
+  gradeProgressSchema,
   gradeSheetSchema,
   type EvaluationForm,
   type GradeForm,
@@ -28,6 +29,19 @@ export const useGradeSheet = (classroomId: string, subjectId: string, periodId: 
         `grades:sheet:${classroomId}:${subjectId}:${periodId}`,
         `/grades/sheet?classroomId=${classroomId}&subjectId=${subjectId}&periodId=${periodId}`,
         (d) => gradeSheetSchema.parse(d),
+      ),
+  });
+
+/** Matières incomplètes de la période (période proposée si absente). */
+export const useGradeProgress = (periodId = '', enabled = true) =>
+  useQuery({
+    queryKey: [...GRADES_KEY, 'progress', periodId],
+    enabled,
+    queryFn: () =>
+      cached(
+        `grades:progress:${periodId}`,
+        `/grades/progress${periodId ? `?periodId=${periodId}` : ''}`,
+        (d) => gradeProgressSchema.parse(d),
       ),
   });
 

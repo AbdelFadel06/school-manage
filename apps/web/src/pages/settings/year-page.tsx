@@ -6,9 +6,11 @@ import { Alert, AlertDescription } from '@ecole/ui/components/alert';
 import { Button } from '@ecole/ui/components/button';
 import { toast } from '@ecole/ui/components/sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
+import { LockWarning } from '@/features/grades/lock-warning';
 import { EmptyState, ListError, ListSkeleton } from '@/components/list-states';
 import { PageHeader } from '@/components/page-header';
 import { useOnline } from '@/hooks/use-online';
+import { useCan } from '@/auth/use-auth';
 import { ApiError } from '@/lib/api-client';
 import { UnlockDialog } from '@/features/academic-year/unlock-dialog';
 import {
@@ -28,6 +30,7 @@ type Pending =
 /** Paramétrage › Année scolaire : dates, trimestres ou semestres, verrouillage des périodes. */
 export default function YearPage() {
   const { t } = useTranslation();
+  const canSeeGrades = useCan()('grades.view.all');
   const online = useOnline();
   const query = useAcademicYears();
   const lock = useLockPeriod();
@@ -134,7 +137,9 @@ export default function YearPage() {
           pending={lock.isPending}
           onConfirm={() => void confirm()}
           onCancel={close}
-        />
+        >
+          {canSeeGrades && <LockWarning periodId={pending.period.id} />}
+        </ConfirmDialog>
       )}
     </>
   );

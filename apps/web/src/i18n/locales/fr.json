@@ -869,5 +869,30 @@
       "out_of_range": "Note entre 0 et 20",
       "too_many_decimals": "Deux décimales au plus"
     }
+  },
+  "progress": {
+    "title": "Suivi des notes",
+    "scopeAll": "Toutes les classes de l’école",
+    "scopeMine": "Vos matières et la classe dont vous êtes professeur principal",
+    "complete": "Complet",
+    "noEvaluation": "Aucune évaluation",
+    "missing_one": "{{count}} note manquante",
+    "missing_other": "{{count}} notes manquantes",
+    "withoutAverage_one": "{{count}} élève sans moyenne",
+    "withoutAverage_other": "{{count}} élèves sans moyenne",
+    "alert_one": "{{count}} matière à compléter · {{period}}",
+    "alert_other": "{{count}} matières à compléter · {{period}}",
+    "onlyIncomplete": "Seulement les matières à compléter",
+    "allDone": "Toutes les notes sont saisies",
+    "nothing": "Aucune matière à suivre",
+    "allDoneText": "Rien à compléter pour le {{period}}.",
+    "noTeacher": "Sans enseignant",
+    "evaluations_one": "{{count}} évaluation",
+    "evaluations_other": "{{count}} évaluations",
+    "helpTitle": "Quand une matière est-elle incomplète ?",
+    "helpRules": "Une matière est à compléter quand elle n’a aucune évaluation dans la période, qu’une case est vide (ni note ni « Abs »), ou qu’un élève n’a pas de moyenne calculable (par exemple, pas encore de composition alors que la formule en utilise une).",
+    "helpWho": "Chaque enseignant voit ses matières ; le professeur principal voit toutes les matières de sa classe ; la direction voit toute l’école. Seul l’enseignant de la matière (ou la direction) peut ouvrir la grille.",
+    "lockWarning_one": "{{count}} matière a encore des notes manquantes",
+    "lockWarning_other": "{{count}} matières ont encore des notes manquantes"
   }
 }

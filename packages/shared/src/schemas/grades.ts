@@ -99,3 +99,28 @@ export const gradeSheetSchema = z.object({
   ),
 });
 export type GradeSheet = z.infer<typeof gradeSheetSchema>;
+
+/** Avancement de la saisie : matières incomplètes de la période, selon le rôle. */
+export const gradeProgressSchema = z.object({
+  period: z.object({ id: idSchema, label: z.string(), locked: z.boolean() }).nullable(),
+  periods: z.array(z.object({ id: idSchema, label: z.string(), locked: z.boolean() })),
+  /** ALL : toute l'école (droit de voir toutes les notes) ; sinon ses matières et sa classe. */
+  scope: z.enum(['ALL', 'MINE']),
+  rows: z.array(
+    z.object({
+      classroomId: idSchema,
+      classroomName: z.string(),
+      subjectId: idSchema,
+      subjectName: z.string(),
+      teacherName: z.string().nullable(),
+      /** Matière de l'utilisateur (il peut la saisir). */
+      mine: z.boolean(),
+      students: z.number().int(),
+      evaluations: z.number().int(),
+      missing: z.number().int(),
+      withoutAverage: z.number().int(),
+      status: z.enum(['NO_EVALUATION', 'INCOMPLETE', 'COMPLETE']),
+    }),
+  ),
+});
+export type GradeProgress = z.infer<typeof gradeProgressSchema>;

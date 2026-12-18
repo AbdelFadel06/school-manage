@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/page-header';
 import { KpiCard } from '@/components/kpi-card';
 import { SetupChecklist } from '@/features/dashboard/setup-checklist';
 import { useDashboardSummary } from '@/features/dashboard/use-dashboard';
+import { ProgressAlert } from '@/features/grades/progress-alert';
 
 /** Tableau de bord : effectif, encaissé, reste à encaisser, absences du jour. */
 export default function HomePage() {
@@ -100,6 +101,12 @@ export default function HomePage() {
           />
         )}
       </section>
+
+      {user?.permissions.includes('grades.view.assigned') && (
+        <div className="mt-6 max-w-2xl">
+          <ProgressAlert />
+        </div>
+      )}
 
       {data?.setup && (
         <div className="mt-6 max-w-2xl">

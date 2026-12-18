@@ -1,6 +1,6 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { z } from 'zod';
-import { idSchema, type GradeOptions, type GradeSheet } from '@ecole/shared';
+import { idSchema, type GradeOptions, type GradeProgress, type GradeSheet } from '@ecole/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe.js';
 import { CurrentUser, RequirePermissions } from '../auth/decorators.js';
 import type { SessionUser } from '../auth/auth.types.js';
@@ -12,6 +12,8 @@ const sheetQuerySchema = z.object({
   periodId: idSchema,
 });
 type SheetQuery = z.infer<typeof sheetQuerySchema>;
+const progressQuerySchema = z.object({ periodId: idSchema.optional() });
+type ProgressQuery = z.infer<typeof progressQuerySchema>;
 
 /** Notes : lecture. Les écritures passent par la file de synchronisation (`POST /sync/push`). */
 @Controller('grades')
@@ -23,6 +25,16 @@ export class GradesController {
   @Get('options')
   options(@CurrentUser() user: SessionUser): Promise<GradeOptions> {
     return this.grades.options(user);
+  }
+
+  /** Matières incomplètes (alertes) : selon le rôle, filtré côté serveur. */
+  @RequirePermissions('grades.view.assigned')
+  @Get('progress')
+  progress(
+    @CurrentUser() user: SessionUser,
+    @Query(new ZodValidationPipe(progressQuerySchema)) query: ProgressQuery,
+  ): Promise<GradeProgress> {
+    return this.grades.progress(user, query.periodId);
   }
 
   @RequirePermissions('grades.view.assigned')
