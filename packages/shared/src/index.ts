@@ -15,6 +15,7 @@ export * from './grades/subject-average';
 export * from './grades/general-average';
 export * from './grades/rank';
 export * from './grades/mention';
+export * from './grades/default-period';
 
 // Comptes, rôles et permissions
 export * from './auth/permissions';

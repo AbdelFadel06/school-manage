@@ -11,24 +11,10 @@ import {
   type ReenrollPayload,
   type StudentList,
 } from '@ecole/shared';
-import { activeSchoolId, db, readCache, writeCache, type OutboxEntry } from '@/db/db';
-import { api, ApiError } from '@/lib/api-client';
+import { activeSchoolId, db, type OutboxEntry } from '@/db/db';
+import { ApiError } from '@/lib/api-client';
+import { cached } from '@/lib/cached';
 import { STUDENTS_KEY } from './outbox';
-
-/** Réponse de l'API, gardée sur le téléphone ; hors ligne, la dernière copie est utilisée. */
-async function cached<T>(key: string, path: string, parse: (data: unknown) => T): Promise<T> {
-  try {
-    const data = await api(path, { schema: parse });
-    await writeCache(key, data);
-    return data;
-  } catch (error) {
-    if (error instanceof ApiError && error.isOffline) {
-      const copy = await readCache(key, parse);
-      if (copy) return copy;
-    }
-    throw error;
-  }
-}
 
 export const useStudentList = () =>
   useQuery({

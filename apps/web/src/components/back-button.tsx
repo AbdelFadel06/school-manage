@@ -10,6 +10,7 @@ function parentPath(pathname: string, home: string): string {
   const roles = /^(\/plateforme\/ecoles\/[^/]+)\/roles$/.exec(pathname);
   if (roles?.[1]) return roles[1];
   if (pathname.startsWith('/eleves/')) return '/eleves';
+  if (pathname.startsWith('/notes/')) return '/notes';
   if (pathname.startsWith('/parametres/classes/')) return '/parametres/classes';
   return pathname.startsWith('/plateforme/') ? '/plateforme' : home;
 }

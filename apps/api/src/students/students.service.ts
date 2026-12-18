@@ -27,6 +27,7 @@ import type { Tx } from '../access/accounts.js';
 import type { SessionUser } from '../auth/auth.types.js';
 import { schoolOf } from '../access/roles.service.js';
 import { AcademicYearService } from '../school/academic-year.service.js';
+import { GradesService } from '../grades/grades.service.js';
 
 const alive = { deletedAt: null } as const;
 const iso = (d: Date | null) => d?.toISOString().slice(0, 10) ?? null;
@@ -53,6 +54,7 @@ export class StudentsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly years: AcademicYearService,
+    private readonly grades: GradesService,
   ) {}
 
   async list(schoolId: string): Promise<StudentList> {
@@ -262,6 +264,8 @@ export class StudentsService {
   }
 
   private async apply(user: SessionUser, change: OutboxChange): Promise<PushResult> {
+    if (change.entity === 'evaluation' || change.entity === 'grade')
+      return this.grades.apply(user, change);
     const schoolId = schoolOf(user);
     const result = (status: PushResult['status'], extra: Partial<PushResult> = {}): PushResult => ({
       changeId: change.id,

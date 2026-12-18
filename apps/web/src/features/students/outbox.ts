@@ -1,4 +1,6 @@
 import {
+  type EvaluationForm,
+  type GradeForm,
   pushResponseSchema,
   uuidv7,
   type ReenrollPayload,
@@ -85,6 +87,52 @@ export async function savePhotoLocally(studentId: string, dataUrl: string | null
   void flushOutbox();
 }
 
+/** Abandonne une modification refusée par le serveur (rien n'est envoyé). */
+export const discardOutboxEntry = (id: string) => db.outbox.delete(id);
+
+/** Nouvelle évaluation (colonne de la grille), créée même hors ligne. */
+export async function saveEvaluationLocally(form: EvaluationForm): Promise<void> {
+  const schoolId = activeSchoolId();
+  if (!schoolId) throw new Error('Aucune école active');
+  await db.outbox.add({
+    id: uuidv7(),
+    schoolId,
+    entity: 'evaluation',
+    entityId: form.id,
+    operation: 'create',
+    baseVersion: 0,
+    payload: form,
+    createdAt: new Date().toISOString(),
+    attempts: 0,
+  });
+  void flushOutbox();
+}
+
+/** Note d'un élève : remplace la note pas encore envoyée de la même case. */
+export async function saveGradeLocally(form: GradeForm, version: number): Promise<void> {
+  const schoolId = activeSchoolId();
+  if (!schoolId) throw new Error('Aucune école active');
+  await db.transaction('rw', db.outbox, async () => {
+    const previous = (await db.outbox.where('entity').equals('grade').toArray()).find((e) => {
+      const p = e.payload as GradeForm;
+      return p.evaluationId === form.evaluationId && p.studentId === form.studentId;
+    });
+    if (previous) await db.outbox.delete(previous.id);
+    await db.outbox.add({
+      id: uuidv7(),
+      schoolId,
+      entity: 'grade',
+      entityId: previous?.entityId ?? uuidv7(),
+      operation: 'update',
+      baseVersion: previous?.baseVersion ?? version,
+      payload: form,
+      createdAt: new Date().toISOString(),
+      attempts: 0,
+    });
+  });
+  void flushOutbox();
+}
+
 /**
  * Réinscriptions (une ou toute une classe) : gardées sur le téléphone puis envoyées.
  * Une réinscription pas encore envoyée du même élève est remplacée.
@@ -154,7 +202,11 @@ async function send(): Promise<FlushReport> {
   // Une fiche à corriger retient ce qui la suit (photo d'un élève pas encore créé…).
   const blocked = new Set(all.filter((e) => e.error).map((e) => e.entityId));
   const entries = all.filter(
-    (e) => !e.error && !(e.entity !== 'student' && blocked.has(e.entityId)),
+    (e) =>
+      !e.error &&
+      !(e.entity !== 'student' && blocked.has(e.entityId)) &&
+      // Note d'une évaluation refusée : attend aussi.
+      !(e.entity === 'grade' && blocked.has((e.payload as GradeForm).evaluationId)),
   );
   if (entries.length === 0 || !navigator.onLine) return report;
   let changed = false;
@@ -212,6 +264,7 @@ async function send(): Promise<FlushReport> {
   }
   if (changed) {
     void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    void queryClient.invalidateQueries({ queryKey: ['grades'] });
     await queryClient.invalidateQueries({ queryKey: STUDENTS_KEY });
   }
   return report;

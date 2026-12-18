@@ -13,7 +13,8 @@ Plateforme partagée (SaaS) : un gestionnaire crée les écoles. Chaque école d
 | Élèves : inscription hors ligne, matricule, liste imprimable, fiche, réinscription       | ✅      |
 | Élèves : import Excel/CSV                                                                | ✅      |
 | Élèves : photo                                                                           | ✅      |
-| Notes et bulletins                                                                       | à faire |
+| Notes : saisie hors ligne, moyennes par matière                                          | ✅      |
+| Notes : classement, bulletins PDF avec QR de vérification                                | à faire |
 | Scolarité et paiements (espèces, mobile money)                                           | à faire |
 | Présences                                                                                | à faire |
 | Communication parents (SMS, espace parent)                                               | à faire |

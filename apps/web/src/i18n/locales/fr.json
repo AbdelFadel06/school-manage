@@ -400,6 +400,12 @@
       },
       "sync": {
         "conflict": "Modification de {{actor}} non appliquée (fiche changée entre-temps) : {{label}}"
+      },
+      "evaluation": {
+        "create": "{{actor}} a créé {{label}}"
+      },
+      "grade": {
+        "update": "{{actor}} a modifié la note : {{label}}"
       }
     },
     "details": {
@@ -824,5 +830,44 @@
     "saved": "Photo enregistrée",
     "savedOffline": "Photo gardée sur le téléphone, envoi au retour du réseau",
     "unreadable": "Image illisible : choisissez une autre photo"
+  },
+  "grades": {
+    "description": "Saisie et consultation des notes · {{year}}",
+    "emptyTitle": "Aucune matière à afficher",
+    "emptyText": "Aucune classe ou matière ne vous est confiée pour l’instant. La direction l’indique dans Paramètres › Classes et matières.",
+    "subjectsOf": "Matières de la {{name}}",
+    "readOnly": "Lecture seule",
+    "sheetDescription_one": "{{count}} élève",
+    "sheetDescription_other": "{{count}} élèves",
+    "period": "Période",
+    "locked": "verrouillée",
+    "lockedText": "Le {{period}} est verrouillé : les notes ne peuvent plus être modifiées.",
+    "addEvaluation": "Nouvelle évaluation",
+    "addEvaluationText": "Une colonne s’ajoute à la grille. Son numéro (I1, D2…) suit les évaluations du même type.",
+    "type": "Type",
+    "types": {
+      "INTERROGATION": "Interrogation",
+      "DEVOIR": "Devoir",
+      "COMPOSITION": "Composition"
+    },
+    "date": "Date (facultative)",
+    "add": "Ajouter",
+    "columnTitle": "{{type}} {{index}}",
+    "average": "Moyenne",
+    "helpTitle": "Comment saisir ?",
+    "helpEntry": "Tapez la note sur 20 (12,5 ou 12.5) puis Entrée : l’élève suivant s’affiche. Chaque note est gardée tout de suite, même sans réseau ; pas de bouton Enregistrer.",
+    "helpAbsent": "Absent : tapez « Abs ». L’absence n’est pas comptée dans la moyenne. Pour effacer une note, videz la case.",
+    "helpAverage": "Moyenne calculée avec la formule de l’école : {{formula}} (I, D, C = moyennes des interrogations, devoirs et compositions). Sans note dans un type utilisé par la formule, la moyenne reste vide.",
+    "noStudents": "Aucun élève dans cette classe.",
+    "noEvaluation": "Aucune évaluation pour cette période. Ajoutez-en une avec « Nouvelle évaluation ».",
+    "noEvaluationRead": "Aucune évaluation pour cette période.",
+    "rejectedTitle": "Saisies refusées par le serveur",
+    "discard": "Retirer",
+    "errors": {
+      "empty": "Note vide",
+      "not_a_number": "Note invalide (ex. 12,5 ou Abs)",
+      "out_of_range": "Note entre 0 et 20",
+      "too_many_decimals": "Deux décimales au plus"
+    }
   }
 }

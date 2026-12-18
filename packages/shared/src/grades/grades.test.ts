@@ -4,6 +4,7 @@ import { computeSubjectAverage } from './subject-average';
 import { computeGeneralAverage } from './general-average';
 import { computeRanks, formatRank } from './rank';
 import { getMention } from './mention';
+import { defaultPeriodId } from './default-period';
 
 describe('moyenne par matière', () => {
   const formula = parseFormula('(I + D + C) / 3');
@@ -105,5 +106,23 @@ describe('mentions', () => {
   it('accepte des seuils propres à l’établissement', () => {
     expect(getMention(11, [{ min: 10, label: 'Admis' }])).toBe('Admis');
     expect(getMention(8, [{ min: 10, label: 'Admis' }])).toBeNull();
+  });
+});
+
+describe('defaultPeriodId', () => {
+  const p = (id: string, startDate: string | null, locked = false) => ({ id, startDate, locked });
+  it('dernière période commencée et ouverte', () => {
+    expect(
+      defaultPeriodId(
+        [p('t1', '2026-09-15', true), p('t2', '2027-01-05'), p('t3', '2027-04-10')],
+        '2027-02-01',
+      ),
+    ).toBe('t2');
+  });
+  it('dates inconnues : première non verrouillée', () => {
+    expect(defaultPeriodId([p('t1', null), p('t2', null)], '2027-02-01')).toBe('t1');
+  });
+  it('tout verrouillé : la dernière', () => {
+    expect(defaultPeriodId([p('s1', null, true), p('s2', null, true)])).toBe('s2');
   });
 });

@@ -62,7 +62,7 @@ export class StudentsController {
   }
 
   /** File des modifications faites sur le téléphone (hors ligne ou non). Droits vérifiés par modification. */
-  @RequirePermissions('students.edit')
+  @RequirePermissions()
   @Post('sync/push')
   @HttpCode(200)
   async push(
